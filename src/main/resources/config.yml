@@ -85,6 +85,12 @@ lumberjack:
   sneak-bypass: true
   # Break leaves along with the logs
   break-leaves: true
+  # Plant matching saplings back on the ground-level spots after felling
+  # (uses saplings from the tree's own drops, so nothing is created from nothing)
+  replant: true
+  # Charge tool durability for broken leaves too — vanilla behavior:
+  # every block with hardness > 0 costs 1 durability when chopped manually
+  leaves-durability: true
   # How far from the trunk leaves should be removed
   leaves-radius: 5
   # Max log blocks per chop

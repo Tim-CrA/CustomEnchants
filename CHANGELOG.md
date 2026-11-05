@@ -3,6 +3,18 @@
 Each entry below is the exact text published on the corresponding version page
 on Modrinth: https://modrinth.com/plugin/custom_enchants
 
+## What's new in 2.1.3
+
+### Fixed
+- **Tool durability now follows vanilla rules exactly.** The vanilla damage path already applies Unbreaking internally; the plugin applied it again on top, so tools with Unbreaking III lost durability up to 4× slower than they should when breaking blocks with Drill, Excavator, VeinMiner or Lumberjack. Durability is now charged once, by the game itself
+- **Lumberjack no longer fuses neighboring trees.** Tree detection now follows the FallingTree approach: logs connect orthogonally plus strictly upward diagonals (acacia branches still work), so two trunks standing next to each other fall separately
+- **VeinMiner no longer drills through deepslate.** Massive fill blocks (DEEPSLATE, CALCITE) were in the default vein materials, so the 64-block vein search carved a ~4×4×4 cube per break, skipping ore veins. They are removed from the defaults — remove them from your `veinminer.allowed-materials` config if present
+
+### Added
+- **Lumberjack replanting** — after felling, matching saplings from the tree's own drops are planted back on the ground-level spots (toggle: `lumberjack.replant`, default on)
+- Vanilla leaf durability for Lumberjack — broken leaves now cost durability exactly like manual chopping (toggle: `lumberjack.leaves-durability`, default on; set `false` for the old free-leaves behavior)
+- Tree drops now emerge at the stump base instead of scattering across the whole tree
+
 ## What's new in 2.1.2
 
 ### Fixed

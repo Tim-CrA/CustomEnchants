@@ -130,14 +130,33 @@ public final class MiningUtils {
         return !nested.isCancelled();
     }
 
-    /** Simulates Unbreaking: each damage point is absorbed with level/(level+1) chance. */
+    /**
+     * Charges tool durability the vanilla way. Paper's ItemStack#damage already
+     * runs the full vanilla damage path (Unbreaking roll, PlayerItemDamageEvent,
+     * break handling) — so no manual Unbreaking here, it would be applied twice.
+     * On legacy cores without the damage method, fall back to a manual roll.
+     */
     public static void damageTool(ItemStack tool, int amount, Player player) {
+        if (amount <= 0) return;
+        try {
+            tool.damage(amount, player);
+            return;
+        } catch (Throwable legacyCore) {
+            // fall through to the legacy path
+        }
         int unbreaking = UNBREAKING == null ? 0 : tool.getEnchantmentLevel(UNBREAKING);
         int toApply = 0;
         for (int i = 0; i < amount; i++) {
             if (ThreadLocalRandom.current().nextInt(unbreaking + 1) == 0) toApply++;
         }
-        if (toApply > 0) tool.damage(toApply, player);
+        if (toApply <= 0) return;
+        short maxDur = tool.getType().getMaxDurability();
+        short newDur = (short) (tool.getDurability() + toApply);
+        if (newDur >= maxDur) {
+            tool.setAmount(0);
+        } else {
+            tool.setDurability(newDur);
+        }
     }
 
     /**
