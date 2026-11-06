@@ -37,6 +37,9 @@ smelter:
 
 farmer:
   enabled: true
+  # Growing (not yet mature) crops can't be accidentally destroyed with a
+  # Farmer hoe — sneak-break still works for deliberate clearing
+  protect-young-crops: true
 
 harpoon:
   enabled: true

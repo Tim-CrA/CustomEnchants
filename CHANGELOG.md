@@ -3,6 +3,11 @@
 Each entry below is the exact text published on the corresponding version page
 on Modrinth: https://modrinth.com/plugin/custom_enchants
 
+## What's new in 2.1.4
+
+### Added
+- **Farmer now protects growing crops** — breaking a not-yet-mature crop with a Farmer hoe does nothing instead of destroying the plant, so you can click around the field freely without losing freshly planted crops. Sneak-break still clears them deliberately (toggle: `farmer.protect-young-crops`, default on)
+
 ## What's new in 2.1.3
 
 ### Fixed

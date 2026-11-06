@@ -25,6 +25,7 @@ import java.util.Map;
 public class FarmerListener implements Listener {
 
     private boolean enabled;
+    private boolean protectYoungCrops;
     private static final Map<Material, Material> PLANT_MAP = new HashMap<>();
 
     static {
@@ -43,6 +44,7 @@ public class FarmerListener implements Listener {
     public void reload() {
         FileConfiguration config = CustomEnchantsPlugin.getInstance().getConfig();
         this.enabled = config.getBoolean("farmer.enabled", true);
+        this.protectYoungCrops = config.getBoolean("farmer.protect-young-crops", true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -59,7 +61,14 @@ public class FarmerListener implements Listener {
         Material seed = PLANT_MAP.get(type);
         if (seed == null) return;
         if (!(block.getBlockData() instanceof Ageable ageable)) return;
-        if (ageable.getAge() < ageable.getMaximumAge()) return;
+        if (ageable.getAge() < ageable.getMaximumAge()) {
+            // Growing crops are protected from accidental destruction — click
+            // the field freely without losing plants. Sneak-break to clear.
+            if (protectYoungCrops && !player.isSneaking()) {
+                event.setCancelled(true);
+            }
+            return;
+        }
 
         boolean magnet = CustomEnchant.hasEnchant(item, CustomEnchant.MAGNET);
 
