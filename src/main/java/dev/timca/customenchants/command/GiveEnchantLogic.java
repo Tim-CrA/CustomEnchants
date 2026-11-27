@@ -58,6 +58,10 @@ public final class GiveEnchantLogic {
             player.sendMessage("\u00a7cUnknown enchantment. Use: " + keyList());
             return;
         }
+        if (isDisabled(ench)) {
+            player.sendMessage("\u00a7c" + ench.getDisplayName() + " is disabled in the config");
+            return;
+        }
         int level = 1;
         if (args.length >= 3) {
             try {
@@ -91,6 +95,10 @@ public final class GiveEnchantLogic {
             player.sendMessage("\u00a7cUnknown enchantment. Use: " + keyList());
             return;
         }
+        if (isDisabled(ench)) {
+            player.sendMessage("\u00a7c" + ench.getDisplayName() + " is disabled in the config");
+            return;
+        }
         int level = 1;
         if (args.length >= 3) {
             try {
@@ -105,6 +113,16 @@ public final class GiveEnchantLogic {
         player.getInventory().addItem(book).values().forEach(extra ->
                 player.getWorld().dropItemNaturally(player.getLocation(), extra));
         player.sendMessage("\u00a7aGiven " + ench.getDisplayName() + " " + level + " book");
+    }
+
+    /**
+     * Every enchantment section in config.yml has an `enabled` flag that also
+     * drives its listener — this mirrors it so disabled enchants can't be
+     * handed out or applied either.
+     */
+    private static boolean isDisabled(CustomEnchant ench) {
+        return !CustomEnchantsPlugin.getInstance().getConfig()
+                .getBoolean(ench.getKey() + ".enabled", true);
     }
 
     private static void handleList(CommandSender sender) {
@@ -126,6 +144,7 @@ public final class GiveEnchantLogic {
         plugin.getLumberjackListener().reload();
         plugin.getExcavatorListener().reload();
         plugin.getInsightListener().reload();
+        plugin.getLavaWalkerListener().reload();
         dev.timca.customenchants.util.SmeltUtils.loadCustomRecipes(plugin.getConfig());
         sender.sendMessage("\u00a7aConfig reloaded");
     }

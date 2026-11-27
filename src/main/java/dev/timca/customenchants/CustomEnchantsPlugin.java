@@ -23,6 +23,7 @@ public final class CustomEnchantsPlugin extends JavaPlugin {
     private LumberjackListener lumberjackListener;
     private ExcavatorListener excavatorListener;
     private InsightListener insightListener;
+    private LavaWalkerListener lavaWalkerListener;
     private boolean allEnchantsRegistered;
 
     @Override
@@ -67,6 +68,7 @@ public final class CustomEnchantsPlugin extends JavaPlugin {
         lumberjackListener = new LumberjackListener();
         excavatorListener = new ExcavatorListener();
         insightListener = new InsightListener();
+        lavaWalkerListener = new LavaWalkerListener();
 
         getServer().getPluginManager().registerEvents(drillListener, this);
         // BlockDropItemEvent exists since 1.17 — on older cores this listener must
@@ -81,6 +83,7 @@ public final class CustomEnchantsPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(lumberjackListener, this);
         getServer().getPluginManager().registerEvents(excavatorListener, this);
         getServer().getPluginManager().registerEvents(insightListener, this);
+        getServer().getPluginManager().registerEvents(lavaWalkerListener, this);
 
         registerCommand("cenchant");
 
@@ -141,4 +144,5 @@ public final class CustomEnchantsPlugin extends JavaPlugin {
     public LumberjackListener getLumberjackListener() { return lumberjackListener; }
     public ExcavatorListener getExcavatorListener() { return excavatorListener; }
     public InsightListener getInsightListener() { return insightListener; }
+    public LavaWalkerListener getLavaWalkerListener() { return lavaWalkerListener; }
 }

@@ -118,6 +118,15 @@ insight:
     1: 1.5
     2: 2.0
 
+lavawalker:
+  enabled: true
+  # Radius of the frozen patch (1 = 3x3, 2 = 5x5, 3 = 7x7)
+  radius: 1
+  # Seconds before frozen obsidian melts back into lava.
+  # Built for obsidian farming: while a player stays near the patch it stays
+  # frozen — raise the value if players should have more time to mine it
+  revert-seconds: 15
+
 loot:
   enabled: true
   entries:

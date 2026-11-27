@@ -32,6 +32,7 @@ public class CustomEnchantsBootstrapper implements PluginBootstrap {
         var lumberjackKey = TypedKey.create(RegistryKey.ENCHANTMENT, Key.key("customenchants:lumberjack"));
         var excavatorKey = TypedKey.create(RegistryKey.ENCHANTMENT, Key.key("customenchants:excavator"));
         var insightKey = TypedKey.create(RegistryKey.ENCHANTMENT, Key.key("customenchants:insight"));
+        var lavawalkerKey = TypedKey.create(RegistryKey.ENCHANTMENT, Key.key("customenchants:lavawalker"));
 
         manager.registerEventHandler(
                 RegistryEvents.ENCHANTMENT.compose().newHandler(event -> {
@@ -142,11 +143,22 @@ public class CustomEnchantsBootstrapper implements PluginBootstrap {
                         builder.anvilCost(1);
                         builder.activeSlots(EquipmentSlotGroup.MAINHAND);
                     });
+
+                    registry.register(lavawalkerKey, builder -> {
+                        builder.description(Component.text("Lava Walker"));
+                        builder.supportedItems(event.getOrCreateTag(ItemTypeTagKeys.ENCHANTABLE_FOOT_ARMOR));
+                        builder.weight(1);
+                        builder.maxLevel(1);
+                        builder.minimumCost(EnchantmentRegistryEntry.EnchantmentCost.of(20, 0));
+                        builder.maximumCost(EnchantmentRegistryEntry.EnchantmentCost.of(60, 0));
+                        builder.anvilCost(2);
+                        builder.activeSlots(EquipmentSlotGroup.FEET);
+                    });
                 })
         );
 
         var allEnchants = List.of(drillKey, magnetKey, smelterKey, farmerKey, harpoonKey,
-                veinminerKey, lumberjackKey, excavatorKey, insightKey);
+                veinminerKey, lumberjackKey, excavatorKey, insightKey, lavawalkerKey);
         manager.registerEventHandler(
                 LifecycleEvents.TAGS.postFlatten(RegistryKey.ENCHANTMENT).newHandler(event -> {
                     if (!(event instanceof PostFlattenTagRegistrar<?> registrar)) return;

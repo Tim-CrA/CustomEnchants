@@ -21,7 +21,8 @@ public enum CustomEnchant {
     VEINMINER("veinminer", "Veinminer", 1),
     LUMBERJACK("lumberjack", "Lumberjack", 1),
     EXCAVATOR("excavator", "Excavator", 3),
-    INSIGHT("insight", "Insight", 2);
+    INSIGHT("insight", "Insight", 2),
+    LAVAWALKER("lavawalker", "Lava Walker", 1);
 
     private final String key;
     private final String displayName;

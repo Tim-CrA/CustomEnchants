@@ -9,6 +9,7 @@ import java.lang.reflect.Method;
 public final class Compat {
 
     private static final boolean COOLDOWN_KEY_API;
+    private static final boolean REGION_SCHEDULER;
 
     static {
         boolean cooldownKey = false;
@@ -24,6 +25,17 @@ public final class Compat {
         } catch (Throwable ignored) {
         }
         COOLDOWN_KEY_API = cooldownKey;
+        REGION_SCHEDULER = hasMethod(org.bukkit.Bukkit.getServer().getClass(), "getRegionScheduler");
+    }
+
+    private static boolean hasMethod(Class<?> type, String name) {
+        try {
+            for (Method m : type.getMethods()) {
+                if (m.getName().equals(name) && m.getParameterCount() == 0) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private Compat() {
@@ -32,6 +44,11 @@ public final class Compat {
     /** Per-key player cooldown API is present (Paper-family cores only). */
     public static boolean cooldownKeyApi() {
         return COOLDOWN_KEY_API;
+    }
+
+    /** Region/entity scheduler API is present (Paper-family cores only). */
+    public static boolean regionScheduler() {
+        return REGION_SCHEDULER;
     }
 
     /** The Harpoon vanilla cooldown overlay can be driven from this server. */

@@ -1,6 +1,7 @@
 package dev.timca.customenchants.util;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
 
@@ -26,6 +27,11 @@ public final class FoliaDispatch {
     /** Delayed task bound to an entity (player) — safe on Folia region threads. */
     public static void runAtEntityLater(Plugin plugin, Entity entity, Runnable task, long delayTicks) {
         entity.getScheduler().execute(plugin, task, null, delayTicks);
+    }
+
+    /** Delayed task bound to the region owning a block position — thread-correct on Folia. */
+    public static void runAtLocationDelayed(Plugin plugin, Location location, Runnable task, long delayTicks) {
+        Bukkit.getRegionScheduler().runDelayed(plugin, location, t -> task.run(), delayTicks);
     }
 
     /**
