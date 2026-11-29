@@ -25,8 +25,8 @@ import java.util.Queue;
 import java.util.Set;
 
 /**
- * FallingTree-style feller: the tree is the set of logs connected to the broken
- * one (orthogonal links plus strictly upward diagonals, so acacia branches work
+ * Tree feller: the tree is the set of logs connected to the broken one
+ * (orthogonal links plus strictly upward diagonals, so acacia branches work
  * while neighboring trunks stay separate). Leaves are cleared around the trunk,
  * matching saplings are replanted on the stump spots, and durability is charged
  * exactly like vanilla manual chopping (logs and leaves alike).

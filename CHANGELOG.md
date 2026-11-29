@@ -16,7 +16,7 @@ on Modrinth: https://modrinth.com/plugin/custom_enchants
 
 ### Fixed
 - **Tool durability now follows vanilla rules exactly.** The vanilla damage path already applies Unbreaking internally; the plugin applied it again on top, so tools with Unbreaking III lost durability up to 4× slower than they should when breaking blocks with Drill, Excavator, VeinMiner or Lumberjack. Durability is now charged once, by the game itself
-- **Lumberjack no longer fuses neighboring trees.** Tree detection follows the FallingTree approach: logs connect orthogonally plus strictly upward diagonals (acacia branches still work), so two trunks standing next to each other fall separately
+- **Lumberjack no longer fuses neighboring trees.** Tree detection now follows the trunk structure: logs connect orthogonally plus strictly upward diagonals (acacia branches still work), so two trunks standing next to each other fall separately
 - **Lumberjack replants** — matching saplings from the tree's own drops are planted back on the ground-level spots after felling (`lumberjack.replant`)
 - **VeinMiner no longer drills through deepslate.** Massive fill blocks (DEEPSLATE, CALCITE) were in the default vein materials — the 64-block vein search carved a ~4×4×4 cube per break, skipping ore veins. Removed from the defaults; also remove them from your `veinminer.allowed-materials` config if present
 - **Farmer protects growing crops** — breaking a not-yet-mature crop with a Farmer hoe does nothing instead of destroying the plant, so you can click around the field freely. Sneak-break still clears them (`farmer.protect-young-crops`)
