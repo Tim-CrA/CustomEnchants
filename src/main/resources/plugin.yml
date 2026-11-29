@@ -8,7 +8,7 @@ softdepend: [PlaceholderAPI]
 commands:
   cenchant:
     description: CustomEnchants admin command
-    usage: /cenchant <give|apply|list|reload> [enchantment] [level]
+    usage: /cenchant <give|apply|remove|list|reload> [enchantment] [level]
     permission: customenchants.admin
 permissions:
   customenchants.admin:

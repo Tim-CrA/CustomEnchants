@@ -104,6 +104,37 @@ public enum CustomEnchant {
         item.setItemMeta(meta);
     }
 
+    /**
+     * Strips the enchantment from an item: registry enchantment, the legacy
+     * PDC level, and the lore line. Returns true if anything was removed.
+     */
+    public static boolean removeFrom(ItemStack item, CustomEnchant enchant) {
+        boolean changed = false;
+        Enchantment e = enchant.getEnchantment();
+        if (e != null && item.containsEnchantment(e)) {
+            item.removeEnchantment(e);
+            changed = true;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) return changed;
+        var pdc = meta.getPersistentDataContainer();
+        if (pdc.has(enchant.pdcKey(), PersistentDataType.INTEGER)) {
+            pdc.remove(enchant.pdcKey());
+            changed = true;
+        }
+        List<String> lore = meta.getLore();
+        if (lore != null && !lore.isEmpty()) {
+            String prefix = "\u00a75" + displayNameOf(enchant) + " ";
+            List<String> cleaned = new ArrayList<>(lore);
+            if (cleaned.removeIf(line -> line.startsWith(prefix))) {
+                changed = true;
+                meta.setLore(cleaned);
+            }
+        }
+        if (changed) item.setItemMeta(meta);
+        return changed;
+    }
+
     public static ItemStack createBook(CustomEnchant enchant, int level) {
         ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
         ItemMeta meta = book.getItemMeta();

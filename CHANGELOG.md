@@ -3,6 +3,24 @@
 Each entry below is the exact text published on the corresponding version page
 on Modrinth: https://modrinth.com/plugin/custom_enchants
 
+## What's new in 2.2.0
+
+### New enchantment
+- **Lava Walker** (boots, level I) — the Frost Walker analog for lava: moving near lava freezes a 3×3 patch under your feet into obsidian, so you can walk across lava lakes. Tuned for obsidian farming via config
+- Frozen crust is **permanent by default** and survives server restarts; it can be mined for obsidian (configurable), or made melt-back/unbreakable via `lavawalker.melts-back` / `lavawalker.unbreakable`
+
+### Added
+- **`/cenchant remove <enchantment>`** — strip an enchantment from the item in your hand (works in both registry and legacy modes)
+- Disabled enchantments now fully opt out: besides the effect being off, `/cenchant give` and `/cenchant apply` refuse to hand them out
+- Every Lava Walker knob is configurable: `radius`, `melts-back`, `revert-seconds`, `unbreakable`, `durability-per-step`, `durability-per-step-amount`
+
+### Fixed
+- **Tool durability now follows vanilla rules exactly.** The vanilla damage path already applies Unbreaking internally; the plugin applied it again on top, so tools with Unbreaking III lost durability up to 4× slower than they should when breaking blocks with Drill, Excavator, VeinMiner or Lumberjack. Durability is now charged once, by the game itself
+- **Lumberjack no longer fuses neighboring trees.** Tree detection follows the FallingTree approach: logs connect orthogonally plus strictly upward diagonals (acacia branches still work), so two trunks standing next to each other fall separately
+- **Lumberjack replants** — matching saplings from the tree's own drops are planted back on the ground-level spots after felling (`lumberjack.replant`)
+- **VeinMiner no longer drills through deepslate.** Massive fill blocks (DEEPSLATE, CALCITE) were in the default vein materials — the 64-block vein search carved a ~4×4×4 cube per break, skipping ore veins. Removed from the defaults; also remove them from your `veinminer.allowed-materials` config if present
+- **Farmer protects growing crops** — breaking a not-yet-mature crop with a Farmer hoe does nothing instead of destroying the plant, so you can click around the field freely. Sneak-break still clears them (`farmer.protect-young-crops`)
+
 ## What's new in 2.1.4
 
 ### Added

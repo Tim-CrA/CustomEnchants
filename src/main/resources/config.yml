@@ -122,10 +122,16 @@ lavawalker:
   enabled: true
   # Radius of the frozen patch (1 = 3x3, 2 = 5x5, 3 = 7x7)
   radius: 1
-  # Seconds before frozen obsidian melts back into lava.
-  # Built for obsidian farming: while a player stays near the patch it stays
-  # frozen — raise the value if players should have more time to mine it
+  # The frozen crust melts back into lava after revert-seconds.
+  # false = the crust is permanent
+  melts-back: false
   revert-seconds: 15
+  # The frozen crust cannot be mined (true) — false lets players mine it for obsidian
+  unbreakable: false
+  # Each step across the frozen crust drains boot durability
+  durability-per-step: true
+  # Durability drained per step
+  durability-per-step-amount: 1
 
 loot:
   enabled: true

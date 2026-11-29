@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "dev.timca"
-version = "2.1.5"
+version = "2.2.0"
 
 repositories {
     mavenCentral()

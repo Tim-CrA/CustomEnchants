@@ -35,10 +35,13 @@ The plugin is actively developed. New enchantments are added with each update.
 | Lumberjack | Axe | I | Chops down a whole tree in one hit (leaves break too, dropping saplings and apples) |
 | Excavator | Shovel | III | Digs a 3×3 area (level III digs 3 layers deep) |
 | Insight | Sword | II | Mobs killed with this sword drop more experience |
+| Lava Walker | Boots | I | The Frost Walker analog for lava: freezes a 3×3 obsidian patch under your feet; built for obsidian farming, fully configurable |
 
 ## Commands
 
 - `/cenchant give <enchantment> [level]` — give an enchanted book
+- `/cenchant apply <enchantment> [level]` — apply an enchantment straight to the item in your hand
+- `/cenchant remove <enchantment>` — strip an enchantment from the item in your hand
 - `/cenchant list` — list all available enchantments
 - `/cenchant reload` — reload the config
 
@@ -55,4 +58,3 @@ The plugin is actively developed. New enchantments are added with each update.
 
 - Paper, Purpur, Spigot or any fork — **1.16.5+**
 - Modern cores (1.20.5+): Java 21+ · legacy cores (1.16.5–1.20.4): Java 17+
-- Java 21+

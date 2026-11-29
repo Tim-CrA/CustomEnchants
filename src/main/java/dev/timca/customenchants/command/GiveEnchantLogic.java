@@ -26,6 +26,7 @@ public final class GiveEnchantLogic {
         switch (args[0].toLowerCase()) {
             case "give" -> handleGive(sender, args);
             case "apply" -> handleApply(sender, args);
+            case "remove" -> handleRemove(sender, args);
             case "list" -> handleList(sender);
             case "reload" -> handleReload(sender);
             default -> sendUsage(sender);
@@ -34,13 +35,41 @@ public final class GiveEnchantLogic {
 
     public static List<String> suggest(String[] args) {
         if (args.length == 1) {
-            return List.of("give", "apply", "list", "reload");
-        } else if (args.length == 2 && ("give".equalsIgnoreCase(args[0]) || "apply".equalsIgnoreCase(args[0]))) {
+            return List.of("give", "apply", "remove", "list", "reload");
+        } else if (args.length == 2 && ("give".equalsIgnoreCase(args[0]) || "apply".equalsIgnoreCase(args[0])
+                || "remove".equalsIgnoreCase(args[0]))) {
             List<String> keys = new ArrayList<>();
             for (CustomEnchant e : CustomEnchant.values()) keys.add(e.getKey());
             return keys;
         }
         return List.of();
+    }
+
+    /** Strips an enchantment from the item in the player's main hand. */
+    private static void handleRemove(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("Only players can use this!");
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage("\u00a7cUsage: /cenchant remove <key>");
+            return;
+        }
+        CustomEnchant ench = CustomEnchant.byKey(args[1].toLowerCase());
+        if (ench == null) {
+            player.sendMessage("\u00a7cUnknown enchantment. Use: " + keyList());
+            return;
+        }
+        ItemStack item = player.getInventory().getItemInMainHand();
+        if (item == null || item.getType().isAir()) {
+            player.sendMessage("\u00a7cHold an item in your main hand first.");
+            return;
+        }
+        if (CustomEnchant.removeFrom(item, ench)) {
+            player.sendMessage("\u00a7aRemoved " + ench.getDisplayName() + " from the item in your hand");
+        } else {
+            player.sendMessage("\u00a7cThe item in your hand has no " + ench.getDisplayName() + " on it");
+        }
     }
 
     /** Applies an enchantment straight to the item in the player's main hand. */
@@ -159,6 +188,6 @@ public final class GiveEnchantLogic {
     }
 
     private static void sendUsage(CommandSender sender) {
-        sender.sendMessage("\u00a7cUsage: /cenchant <give|apply|list|reload>");
+        sender.sendMessage("\u00a7cUsage: /cenchant <give|apply|remove|list|reload>");
     }
 }
