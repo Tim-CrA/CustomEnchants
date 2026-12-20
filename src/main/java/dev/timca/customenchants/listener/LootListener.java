@@ -41,7 +41,12 @@ public class LootListener implements Listener {
             if (map.get("enchantments") instanceof List<?> list) {
                 for (Object o : list) {
                     CustomEnchant ench = CustomEnchant.byKey(String.valueOf(o));
-                    if (ench != null) enchants.add(ench);
+                    // Enchantments disabled in the config (<key>.enabled: false)
+                    // must never surface as loot books either
+                    if (ench != null && CustomEnchantsPlugin.getInstance().getConfig()
+                            .getBoolean(ench.getKey() + ".enabled", true)) {
+                        enchants.add(ench);
+                    }
                 }
             }
             if (!enchants.isEmpty()) {

@@ -1,14 +1,14 @@
 {
   "values": [
-    "customenchants:drill",
-    "customenchants:magnet",
-    "customenchants:smelter",
-    "customenchants:farmer",
-    "customenchants:harpoon",
-    "customenchants:veinminer",
-    "customenchants:lumberjack",
-    "customenchants:excavator",
-    "customenchants:insight",
-    "customenchants:lavawalker"
+    {"id": "customenchants:drill", "required": false},
+    {"id": "customenchants:magnet", "required": false},
+    {"id": "customenchants:smelter", "required": false},
+    {"id": "customenchants:farmer", "required": false},
+    {"id": "customenchants:harpoon", "required": false},
+    {"id": "customenchants:veinminer", "required": false},
+    {"id": "customenchants:lumberjack", "required": false},
+    {"id": "customenchants:excavator", "required": false},
+    {"id": "customenchants:insight", "required": false},
+    {"id": "customenchants:lavawalker", "required": false}
   ]
 }

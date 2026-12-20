@@ -64,6 +64,6 @@ public class ExcavatorListener implements Listener {
         MiningUtils.breakExtraBlocks(player, item, toBreak, blacklist,
                 t -> MiningUtils.isMineableWith(t, "mineable/shovel"),
                 CustomEnchant.hasEnchant(item, CustomEnchant.SMELTER),
-                CustomEnchant.hasEnchant(item, CustomEnchant.MAGNET));
+                MiningUtils.hasMagnet(item));
     }
 }

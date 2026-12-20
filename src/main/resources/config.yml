@@ -83,21 +83,31 @@ veinminer:
     # rock and leaving ore veins behind untouched.
 
 lumberjack:
+  # Fells the whole tree the cut log belongs to, wherever on the tree you cut it —
+  # at the base, halfway up the trunk or on a branch: every log falls, down to the
+  # last one on the ground. Never a neighbouring tree. Nether fungi count as trees
+  # too — their stem and the wart cap on top of it
   enabled: true
   # Sneak (Shift) to chop a single block instead of the whole tree
   sneak-bypass: true
-  # Break leaves along with the logs
+  # Break the tree's crown along with its logs — the leaves of a tree, or the wart
+  # cap of a nether fungus. Every leaf goes with the tree it lies nearest to, so a
+  # canopy grown together with a neighbour's is split between the two trunks:
+  # nothing of the felled tree is left hanging, nothing of the neighbour's is taken
   break-leaves: true
-  # Plant matching saplings back on the ground-level spots after felling
+  # Plant matching saplings where the felled trunk met the ground — also when the
+  # tree was cut higher up: the sapling goes to the base, not into the hole you cut
   # (uses saplings from the tree's own drops, so nothing is created from nothing)
   replant: true
   # Charge tool durability for broken leaves too — vanilla behavior:
   # every block with hardness > 0 costs 1 durability when chopped manually
   leaves-durability: true
-  # How far from the trunk leaves should be removed
-  leaves-radius: 5
-  # Max log blocks per chop
+  # How far from the trunk its crown is looked for (1-6; 6 is the vanilla leaf decay range)
+  leaves-radius: 6
+  # Max log blocks per tree — a larger structure is left completely alone
   max-tree-size: 256
+  # A log structure without a single leaf on its top is a build, not a tree — leave it alone
+  require-leaves: true
 
 excavator:
   enabled: true
@@ -120,10 +130,12 @@ insight:
 
 lavawalker:
   enabled: true
+  # Only lava source blocks freeze into obsidian; flowing lava is left alone
   # Radius of the frozen patch (1 = 3x3, 2 = 5x5, 3 = 7x7)
   radius: 1
   # The frozen crust melts back into lava after revert-seconds.
   # false = the crust is permanent
+  # Setting this back to true and running /cenchant reload melts all tracked crust
   melts-back: false
   revert-seconds: 15
   # The frozen crust cannot be mined (true) — false lets players mine it for obsidian

@@ -1,7 +1,7 @@
 name: CustomEnchants
 version: '${version}'
 main: dev.timca.customenchants.CustomEnchantsPlugin
-api-version: '1.16'
+api-version: '1.17'
 description: Custom enchantments for Paper and Spigot servers
 authors: [TimCA]
 softdepend: [PlaceholderAPI]

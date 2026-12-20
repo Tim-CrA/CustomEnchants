@@ -70,7 +70,7 @@ public class FarmerListener implements Listener {
             return;
         }
 
-        boolean magnet = CustomEnchant.hasEnchant(item, CustomEnchant.MAGNET);
+        boolean magnet = MiningUtils.hasMagnet(item);
 
         event.setCancelled(true);
         // Keep the original block data (e.g. cocoa facing) to restore the crop after replanting
@@ -89,6 +89,8 @@ public class FarmerListener implements Listener {
             }
         }
         MiningUtils.damageTool(item, 1, player);
+        // Replanting uses a seed of the harvest only: no seed in the drops —
+        // the farmland stays empty, nothing is taken from the player's inventory
         if (seedFound && before instanceof Ageable a) {
             a.setAge(0);
             block.setBlockData(a, false);
@@ -111,7 +113,7 @@ public class FarmerListener implements Listener {
         ItemStack item = player.getInventory().getItemInMainHand();
         if (item == null || item.getType().isAir() || !item.getType().name().endsWith("_HOE")) return;
         boolean farmer = CustomEnchant.hasEnchant(item, CustomEnchant.FARMER);
-        boolean magnet = CustomEnchant.hasEnchant(item, CustomEnchant.MAGNET);
+        boolean magnet = MiningUtils.hasMagnet(item);
         if (!farmer && !magnet) return;
         if (!(block.getBlockData() instanceof Ageable ageable)) return;
         if (ageable.getAge() < 1) return;

@@ -2,11 +2,19 @@ package dev.timca.customenchants.listener;
 
 import dev.timca.customenchants.CustomEnchantsPlugin;
 import dev.timca.customenchants.enchant.CustomEnchant;
+import dev.timca.customenchants.util.Compat;
+import dev.timca.customenchants.util.FoliaDispatch;
 import dev.timca.customenchants.util.MiningUtils;
+import dev.timca.customenchants.util.TreeDetector;
+import dev.timca.customenchants.util.TreeDetector.BlockSource;
+import dev.timca.customenchants.util.TreeDetector.Pos;
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.type.Leaves;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -15,21 +23,20 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
 import java.util.Set;
 
 /**
- * Tree feller: the tree is the set of logs connected to the broken one
- * (orthogonal links plus strictly upward diagonals, so acacia branches work
- * while neighboring trunks stay separate). Leaves are cleared around the trunk,
- * matching saplings are replanted on the stump spots, and durability is charged
- * exactly like vanilla manual chopping (logs and leaves alike).
+ * Tree feller: the whole tree the broken log belongs to (see {@link TreeDetector}),
+ * wherever on it the cut landed — down to the last log on the ground — and never
+ * a neighbouring tree. The leaves go with the tree they lie nearest to, so
+ * grown-together canopies are split between their trunks, matching saplings are
+ * replanted where the trunk met the ground, and durability is charged exactly
+ * like vanilla manual chopping (logs and leaves alike).
  */
 public class LumberjackListener implements Listener {
 
@@ -41,6 +48,7 @@ public class LumberjackListener implements Listener {
     private boolean breakLeaves;
     private boolean replant;
     private boolean leavesDurability;
+    private boolean requireLeaves;
     private int leavesRadius;
     private int maxTreeSize;
 
@@ -55,7 +63,8 @@ public class LumberjackListener implements Listener {
         this.breakLeaves = config.getBoolean("lumberjack.break-leaves", true);
         this.replant = config.getBoolean("lumberjack.replant", true);
         this.leavesDurability = config.getBoolean("lumberjack.leaves-durability", true);
-        this.leavesRadius = config.getInt("lumberjack.leaves-radius", 5);
+        this.requireLeaves = config.getBoolean("lumberjack.require-leaves", true);
+        this.leavesRadius = config.getInt("lumberjack.leaves-radius", TreeDetector.LEAF_RANGE);
         this.maxTreeSize = config.getInt("lumberjack.max-tree-size", 256);
     }
 
@@ -70,22 +79,26 @@ public class LumberjackListener implements Listener {
         if (!CustomEnchant.hasEnchant(item, CustomEnchant.LUMBERJACK)) return;
 
         Block origin = event.getBlock();
-        if (!isLog(origin.getType())) return;
+        World world = origin.getWorld();
+        Material trunk = origin.getType();
+        BlockSource source = source(world);
+        List<Pos> logs = TreeDetector.findTree(source, origin.getX(), origin.getY(), origin.getZ(),
+                maxTreeSize, requireLeaves);
+        if (logs == null) return; // a lone log or a wooden build: vanilla breaks just this block
 
-        boolean hasMagnet = CustomEnchant.hasEnchant(item, CustomEnchant.MAGNET);
+        boolean hasMagnet = MiningUtils.hasMagnet(item);
 
-        List<Block> logs = findTree(origin);
-        Set<Block> leaves = breakLeaves ? findLeaves(logs) : Set.of();
-
+        List<Pos> cut = new ArrayList<>(logs.size());
         List<ItemStack> drops = new ArrayList<>();
         List<Block> stumpSpots = new ArrayList<>();
         List<Material> stumpTypes = new ArrayList<>();
         int logsBroken = 0;
-        int leavesBroken = 0;
 
-        for (Block b : logs) {
+        for (Pos pos : logs) {
+            Block b = world.getBlockAt(pos.x(), pos.y(), pos.z());
+            // The origin is broken by the regular event after this handler
             if (b.equals(origin)) continue;
-            if (!isLog(b.getType())) continue;
+            // A protected log stays where it is — its leaves stay with it
             if (!MiningUtils.canBreakExtra(b, player)) continue;
             // Remember ground-level positions for replanting before they become air
             if (replant && SOIL.contains(b.getRelative(BlockFace.DOWN).getType())) {
@@ -94,9 +107,15 @@ public class LumberjackListener implements Listener {
             }
             drops.addAll(b.getDrops(item));
             b.setType(Material.AIR);
+            cut.add(pos);
             logsBroken++;
         }
-        for (Block b : leaves) {
+        cut.add(new Pos(origin.getX(), origin.getY(), origin.getZ()));
+
+        int leavesBroken = 0;
+        // The crown of the tree: leaves, or the wart cap of a nether fungus
+        for (Pos pos : TreeDetector.felledLeaves(source, cut, trunk, breakLeaves ? leavesRadius : 0)) {
+            Block b = world.getBlockAt(pos.x(), pos.y(), pos.z());
             if (b.getType().isAir()) continue;
             if (!MiningUtils.canBreakExtra(b, player)) continue;
             // Leaves don't drop themselves without shears, but their loot table
@@ -108,6 +127,18 @@ public class LumberjackListener implements Listener {
 
         if (replant) plantSaplings(stumpSpots, stumpTypes, drops);
 
+        // The origin is skipped by the in-loop replant (vanilla breaks it after
+        // the event). It only carries a sapling when it is the foot of the trunk:
+        // cut higher up, the logs below are gone by now and the sapling belongs to
+        // the real base, which the loop above has already planted. Reserve one
+        // before the drops are handed out, plant it next tick.
+        Material originSapling = null;
+        Material originMatch = SAPLINGS.get(trunk);
+        if (replant && originMatch != null && SOIL.contains(origin.getRelative(BlockFace.DOWN).getType())
+                && takeFromDrops(drops, originMatch)) {
+            originSapling = originMatch;
+        }
+
         // Vanilla-style accounting: every broken block with hardness > 0 costs
         // 1 durability, leaves included (toggleable for the old behavior).
         int cost = logsBroken + (leavesDurability ? leavesBroken : 0);
@@ -117,80 +148,42 @@ public class LumberjackListener implements Listener {
         if (!drops.isEmpty() && (logsBroken > 0 || leavesBroken > 0)) {
             for (ItemStack d : drops) {
                 if (hasMagnet) MiningUtils.addToInventory(player, d);
-                else player.getWorld().dropItemNaturally(origin.getLocation().add(0.5, 0.5, 0.5), d);
+                else world.dropItemNaturally(origin.getLocation().add(0.5, 0.5, 0.5), d);
             }
         }
+
+        if (originSapling != null) scheduleOriginReplant(origin, originSapling);
     }
 
-    private boolean isLog(Material type) {
-        String name = type.name();
-        return name.endsWith("_LOG") || name.endsWith("_WOOD");
-    }
-
-    private boolean isLeaves(Material type) {
-        return type.name().endsWith("_LEAVES");
-    }
-
-    private List<Block> findTree(Block origin) {
-        List<Block> tree = new ArrayList<>();
-        Queue<Block> queue = new ArrayDeque<>();
-        Set<Block> visited = new HashSet<>();
-        queue.add(origin);
-        visited.add(origin);
-
-        // +1: the origin is broken by the regular event
-        while (!queue.isEmpty() && tree.size() < maxTreeSize + 1) {
-            Block current = queue.poll();
-            tree.add(current);
-            for (int x = -1; x <= 1; x++) {
-                for (int y = -1; y <= 1; y++) {
-                    for (int z = -1; z <= 1; z++) {
-                        if (x == 0 && y == 0 && z == 0) continue;
-                        // Corner links count only while going UP: acacia branches
-                        // connect diagonally upward, but same-height diagonals
-                        // would fuse adjacent trunks into one tree
-                        if (x != 0 && z != 0 && y != 1) continue;
-                        Block neighbor = current.getRelative(x, y, z);
-                        if (visited.contains(neighbor)) continue;
-                        if (isLog(neighbor.getType())) {
-                            visited.add(neighbor);
-                            queue.add(neighbor);
-                        }
-                    }
+    /**
+     * Block reads for the detector. Anything outside the world or beyond this
+     * thread's reach (region-threaded cores) reads as air, so a tree is simply
+     * never followed there.
+     */
+    private static BlockSource source(World world) {
+        int minY = world.getMinHeight();
+        int maxY = world.getMaxHeight();
+        return new BlockSource() {
+            @Override
+            public Material type(int x, int y, int z) {
+                if (y < minY || y >= maxY) return Material.AIR;
+                try {
+                    return world.getBlockAt(x, y, z).getType();
+                } catch (Throwable t) {
+                    return Material.AIR;
                 }
             }
-        }
-        return tree;
-    }
 
-    private Set<Block> findLeaves(List<Block> logs) {
-        Set<Block> leaves = new HashSet<>();
-        // BFS over leaves starting from the logs, but no further than leavesRadius steps from the trunk
-        Queue<Block> queue = new ArrayDeque<>(logs);
-        Set<Block> visited = new HashSet<>(logs);
-        Map<Block, Integer> dist = new HashMap<>();
-        for (Block log : logs) dist.put(log, 0);
-
-        while (!queue.isEmpty() && leaves.size() < maxTreeSize * 2) {
-            Block current = queue.poll();
-            int d = dist.getOrDefault(current, 0);
-            if (d >= leavesRadius) continue;
-            for (int x = -1; x <= 1; x++) {
-                for (int y = -1; y <= 1; y++) {
-                    for (int z = -1; z <= 1; z++) {
-                        if (x == 0 && y == 0 && z == 0) continue;
-                        Block neighbor = current.getRelative(x, y, z);
-                        if (visited.contains(neighbor)) continue;
-                        if (!isLeaves(neighbor.getType())) continue;
-                        visited.add(neighbor);
-                        dist.put(neighbor, d + 1);
-                        leaves.add(neighbor);
-                        queue.add(neighbor);
-                    }
+            @Override
+            public boolean isPersistentLeaf(int x, int y, int z) {
+                try {
+                    return world.getBlockAt(x, y, z).getBlockData() instanceof Leaves leaves
+                            && leaves.isPersistent();
+                } catch (Throwable t) {
+                    return true; // unknown means "leave it alone"
                 }
             }
-        }
-        return leaves;
+        };
     }
 
     private void plantSaplings(List<Block> spots, List<Material> types, List<ItemStack> drops) {
@@ -213,6 +206,32 @@ public class LumberjackListener implements Listener {
             }
         }
         return false;
+    }
+
+    /**
+     * Plants the reserved sapling on the player-broken stump one tick after the
+     * event, once vanilla has cleared the block — thread-correct on Folia via
+     * the region scheduler, classic scheduler elsewhere.
+     */
+    private void scheduleOriginReplant(Block origin, Material sapling) {
+        Runnable plant = () -> plantIfEmpty(origin, sapling);
+        if (Compat.regionScheduler()) {
+            try {
+                FoliaDispatch.runAtLocationDelayed(CustomEnchantsPlugin.getInstance(),
+                        origin.getLocation(), plant, 1L);
+                return;
+            } catch (Throwable t) {
+                // fall through to the classic scheduler
+            }
+        }
+        Bukkit.getScheduler().runTaskLater(CustomEnchantsPlugin.getInstance(), plant, 1L);
+    }
+
+    /** Plants only into still-empty ground with valid soil — nothing is forced. */
+    private void plantIfEmpty(Block origin, Material sapling) {
+        if (origin.getType() != Material.AIR) return;
+        if (!SOIL.contains(origin.getRelative(BlockFace.DOWN).getType())) return;
+        origin.setType(sapling);
     }
 
     private static Set<Material> buildSoil() {

@@ -1,5 +1,7 @@
 package dev.timca.customenchants.util;
 
+import dev.timca.customenchants.CustomEnchantsPlugin;
+import dev.timca.customenchants.enchant.CustomEnchant;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -21,26 +23,35 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
-/** Shared logic for block-breaking enchantments (Drill, VeinMiner, Magnet). */
+/** Shared logic for block-breaking and drop-collecting enchantments. */
 public final class MiningUtils {
 
     /** XP ranges for breaking blocks (vanilla values, no fortune). */
     private static final Map<Material, int[]> BLOCK_XP = new HashMap<>();
 
     static {
-        BLOCK_XP.put(Material.COAL_ORE, new int[]{0, 2});
-        BLOCK_XP.put(Material.DEEPSLATE_COAL_ORE, new int[]{0, 2});
-        BLOCK_XP.put(Material.DIAMOND_ORE, new int[]{3, 7});
-        BLOCK_XP.put(Material.DEEPSLATE_DIAMOND_ORE, new int[]{3, 7});
-        BLOCK_XP.put(Material.EMERALD_ORE, new int[]{3, 7});
-        BLOCK_XP.put(Material.DEEPSLATE_EMERALD_ORE, new int[]{3, 7});
-        BLOCK_XP.put(Material.LAPIS_ORE, new int[]{2, 5});
-        BLOCK_XP.put(Material.DEEPSLATE_LAPIS_ORE, new int[]{2, 5});
-        BLOCK_XP.put(Material.REDSTONE_ORE, new int[]{1, 5});
-        BLOCK_XP.put(Material.DEEPSLATE_REDSTONE_ORE, new int[]{1, 5});
-        BLOCK_XP.put(Material.NETHER_QUARTZ_ORE, new int[]{2, 5});
-        BLOCK_XP.put(Material.NETHER_GOLD_ORE, new int[]{0, 1});
-        BLOCK_XP.put(Material.SPAWNER, new int[]{15, 43});
+        // Resolved by name, not by Material constants: DEEPSLATE_* materials only
+        // exist since 1.17, and a direct constant reference would crash this class
+        // initializer on older cores (NoSuchFieldError in clinit).
+        putXp("COAL_ORE", 0, 2);
+        putXp("DEEPSLATE_COAL_ORE", 0, 2);
+        putXp("DIAMOND_ORE", 3, 7);
+        putXp("DEEPSLATE_DIAMOND_ORE", 3, 7);
+        putXp("EMERALD_ORE", 3, 7);
+        putXp("DEEPSLATE_EMERALD_ORE", 3, 7);
+        putXp("LAPIS_ORE", 2, 5);
+        putXp("DEEPSLATE_LAPIS_ORE", 2, 5);
+        putXp("REDSTONE_ORE", 1, 5);
+        putXp("DEEPSLATE_REDSTONE_ORE", 1, 5);
+        putXp("NETHER_QUARTZ_ORE", 2, 5);
+        putXp("NETHER_GOLD_ORE", 0, 1);
+        putXp("SPAWNER", 15, 43);
+    }
+
+    /** XP table entry resolved by name — names unknown to the core are skipped. */
+    private static void putXp(String material, int min, int max) {
+        Material m = Material.matchMaterial(material);
+        if (m != null) BLOCK_XP.put(m, new int[]{min, max});
     }
 
     private MiningUtils() {
@@ -116,8 +127,8 @@ public final class MiningUtils {
     }
 
     /**
-     * Fires a nested BlockBreakEvent so protection plugins (WorldGuard etc.) can
-     * veto and logging plugins can see extra blocks broken by area enchantments.
+     * Fires a nested BlockBreakEvent so region-protection plugins can veto and
+     * logging plugins can see extra blocks broken by area enchantments.
      */
     public static boolean canBreakExtra(Block block, Player player) {
         BlockBreakEvent nested = new BlockBreakEvent(block, player);
@@ -157,6 +168,18 @@ public final class MiningUtils {
         } else {
             tool.setDurability(newDur);
         }
+    }
+
+    /**
+     * Whether Magnet pickup applies: the enchantment must be on the tool AND the
+     * magnet feature must be enabled in the config. Every auto-collect path
+     * (regular breaking, Drill, Excavator, VeinMiner, Lumberjack, Farmer) gates
+     * through this method, so magnet.enabled: false stops all of them.
+     */
+    public static boolean hasMagnet(ItemStack item) {
+        if (!CustomEnchant.hasEnchant(item, CustomEnchant.MAGNET)) return false;
+        return CustomEnchantsPlugin.getInstance().getConfig()
+                .getBoolean("magnet.enabled", true);
     }
 
     /**
@@ -208,7 +231,9 @@ public final class MiningUtils {
 
     /**
      * Spawns XP for a block broken outside of BlockBreakEvent.
-     * No XP for smelted drops or with Silk Touch — same as vanilla.
+     * No XP for smelted drops, with Silk Touch, or when the tool cannot actually
+     * harvest the block (empty drops, e.g. a low-tier pickaxe on an ore) — same
+     * as vanilla.
      */
     public static void dropExperience(Block block, Player player, boolean smelted) {
         if (smelted) return;
@@ -216,6 +241,7 @@ public final class MiningUtils {
         if (range == null) return;
         ItemStack tool = player.getInventory().getItemInMainHand();
         if (tool.containsEnchantment(Enchantment.SILK_TOUCH)) return;
+        if (block.getDrops(tool).isEmpty()) return;
         int xp = range[0] == range[1]
                 ? range[0]
                 : range[0] + ThreadLocalRandom.current().nextInt(range[1] - range[0] + 1);

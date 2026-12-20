@@ -65,7 +65,7 @@ public class VeinMinerListener implements Listener {
         vein.remove(origin);
         MiningUtils.breakExtraBlocks(player, item, vein, Set.of(), t -> t == type,
                 CustomEnchant.hasEnchant(item, CustomEnchant.SMELTER),
-                CustomEnchant.hasEnchant(item, CustomEnchant.MAGNET));
+                MiningUtils.hasMagnet(item));
     }
 
     private List<Block> findVein(Block origin, Material type) {

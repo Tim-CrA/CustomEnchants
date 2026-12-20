@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "dev.timca"
-version = "2.2.0"
+version = "2.2.1"
 
 repositories {
     mavenCentral()
@@ -19,6 +19,13 @@ dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
     compileOnly("me.clip:placeholderapi:2.11.6")
     latestApi("io.papermc.paper:paper-api:26.2.build.129-stable")
+    testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+}
+
+// The tree detector is pure coordinate logic and is covered by unit tests.
+tasks.test {
+    useJUnitPlatform()
 }
 
 // Compile-check against the newest Paper API with JDK 25: catches API drift that
@@ -59,8 +66,37 @@ configurations.compileClasspath {
     }
 }
 
+// Tests run on the Java 21 toolchain, so the same Paper API variant applies.
+configurations.testCompileClasspath {
+    attributes {
+        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 21)
+    }
+}
+configurations.testRuntimeClasspath {
+    attributes {
+        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 21)
+    }
+}
+
 tasks.processResources {
+    // Security scanner / local tool workspace dirs must never reach the jar.
+    exclude("**/.mimosa/**", "**/.zcode/**")
     filesMatching(listOf("paper-plugin.yml", "plugin.yml")) {
         expand("version" to project.version)
     }
+}
+
+// Paper-family servers from 1.17 to 1.20.4 ignore paper-plugin.yml or reject the
+// bootstrapper — give them the same jar without paper-plugin.yml, running in
+// classic plugin.yml mode. A Jar task (not Zip) so it lands in build/libs as a .jar.
+val legacyJar by tasks.registering(Jar::class) {
+    archiveClassifier.set("legacy")
+    from(zipTree(tasks.jar.flatMap { it.archiveFile }))
+    exclude("paper-plugin.yml")
+    // Belt and suspenders: the main jar is already filtered in processResources.
+    exclude("**/.mimosa/**", "**/.zcode/**")
+}
+
+tasks.named("assemble") {
+    dependsOn(legacyJar)
 }

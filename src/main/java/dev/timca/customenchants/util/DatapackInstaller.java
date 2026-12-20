@@ -31,6 +31,13 @@ public final class DatapackInstaller {
      * for the enchantment registry to pick it up)
      */
     public static boolean install(Plugin plugin) {
+        // Enchantment registry entries are only read from datapacks since 1.21
+        // (verified on Paper 1.20.6: the pack loads but registers nothing).
+        // Older cores go straight to per-item storage and must not get a
+        // datapack folder and a restart prompt.
+        if (!Compat.isAtLeastMinecraft(1, 21, 0)) {
+            return false;
+        }
         File jarFile = pluginFile(plugin);
         if (jarFile == null) return false;
 

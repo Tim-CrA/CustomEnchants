@@ -1,6 +1,7 @@
 {
   "description": "Smelter",
   "supported_items": "#minecraft:pickaxes",
+  "exclusive_set": "#customenchants:exclusive_set/smelter",
   "weight": 1,
   "max_level": 1,
   "min_cost": {

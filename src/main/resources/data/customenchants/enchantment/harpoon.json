@@ -1,6 +1,7 @@
 {
   "description": "Harpoon",
   "supported_items": "#minecraft:enchantable/trident",
+  "exclusive_set": "#customenchants:exclusive_set/harpoon",
   "weight": 1,
   "max_level": 3,
   "min_cost": {

@@ -40,6 +40,9 @@ public class InsightListener implements Listener {
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onEntityDeath(EntityDeathEvent event) {
         if (!enabled) return;
+        // The enchantment is about mobs: PlayerDeathEvent extends EntityDeathEvent,
+        // and a killed player's XP must not be multiplied
+        if (event.getEntity() instanceof Player) return;
         Player killer = event.getEntity().getKiller();
         if (killer == null) return;
         ItemStack weapon = killer.getInventory().getItemInMainHand();

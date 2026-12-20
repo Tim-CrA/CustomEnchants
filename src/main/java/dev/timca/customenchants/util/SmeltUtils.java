@@ -44,7 +44,6 @@ public final class SmeltUtils {
         put("DARK_OAK_WOOD", "CHARCOAL");
         put("MANGROVE_WOOD", "CHARCOAL");
         put("CHERRY_WOOD", "CHARCOAL");
-        put("SMOOTH_BASALT", "BASALT");
         put("BASALT", "SMOOTH_BASALT");
     }
 

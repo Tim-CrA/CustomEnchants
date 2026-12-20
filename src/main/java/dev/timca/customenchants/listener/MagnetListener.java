@@ -61,7 +61,7 @@ public class MagnetListener implements Listener {
         ItemStack item = player.getInventory().getItemInMainHand();
         if (item == null || item.getType().isAir() || !MiningUtils.isMiningTool(item.getType())) return;
 
-        boolean hasMagnet = CustomEnchant.hasEnchant(item, CustomEnchant.MAGNET);
+        boolean hasMagnet = MiningUtils.hasMagnet(item);
         boolean hasSmelter = CustomEnchant.hasEnchant(item, CustomEnchant.SMELTER);
         if (!hasMagnet && !hasSmelter) return;
 
